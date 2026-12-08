@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaSense Smart Sip — Video Advertisement</title>
+  <style>
+    /* Reset and base styling */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-deep: #061417;
+      --bg-panel: #0e282d;
+      --teal: #2dd4bf;
+      --cyan: #38bdf8;
+      --orange: #f97316;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #12363e 0%, var(--bg-deep) 75%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    /* Main video player frame */
+    .video-frame {
+      width: 100%;
+      max-width: 960px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.7);
+    }
+
+    /* 16:9 widescreen viewport */
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #07191d;
+      overflow: hidden;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      padding: 36px 48px 86px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      opacity: 0;
+      transform: scale(1.02);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+    }
+
+    .scene.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .copy-col {
+      max-width: 550px;
+      z-index: 2;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-size: clamp(24px, 3.5vw, 42px);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .title span {
+      color: var(--teal);
+    }
+
+    .desc {
+      font-size: clamp(14px, 1.65vw, 18px);
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #062126;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .pill.orange {
+      background: var(--orange);
+      color: #ffffff;
+    }
+
+    /* Product visual column */
+    .visual-col {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .bottle {
+      width: clamp(110px, 16vw, 165px);
+      height: auto;
+      animation: hoverBottle 3.4s ease-in-out infinite;
+      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.55));
+    }
+
+    .ring-pulse {
+      animation: ringPulse 1.8s ease-in-out infinite;
+    }
+
+    .uv-sweep {
+      animation: uvSweep 2.4s ease-in-out infinite;
+    }
+
+    @keyframes hoverBottle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes ringPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @keyframes uvSweep {
+      0%, 100% { transform: translateY(-28px); opacity: 0.4; }
+      50% { transform: translateY(34px); opacity: 0.95; }
+    }
+
+    /* Caption overlay */
+    .caption-box {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 16px;
+      background: rgba(4, 14, 17, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 11px 16px;
+      text-align: center;
+      font-size: clamp(13px, 1.5vw, 16px);
+      color: #ffffff;
+      z-index: 5;
+    }
+
+    /* Playback control bar */
+    .bar {
+      padding: 14px 20px;
+      background: #081b1f;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      cursor: pointer;
+    }
+
+    .btn-play {
+      background: var(--teal);
+      color: #051c20;
+    }
+
+    .btn-ctrl {
+      background: #153940;
+      color: #e2e8f0;
+    }
+
+    .btn-ctrl.on {
+      background: var(--orange);
+      color: #ffffff;
+    }
+
+    .scrubber {
+      flex: 1 1 180px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .scrubber-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--cyan));
+    }
+
+    .clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    @media (max-width: 680px) {
+      .scene {
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        padding: 20px 20px 76px 20px;
+        gap: 14px;
+      }
+      .pill-row {
+        justify-content: center;
+      }
+      .bottle {
+        width: 82px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="video-frame" role="region" aria-label="AquaSense Smart Sip Video Ad">
+    <div class="viewport">
+      <!-- Scene 1 -->
+      <section class="scene active" id="sc-0" style="background: linear-gradient(135deg, #211410 0%, #0a2227 100%);">
+        <div class="copy-col">
+          <h1 class="title">Deadlines, Traffic &amp; <span>Scorching Heat?</span></h1>
+          <p class="desc">When life moves fast in warm Indian weather, drinking clean water on time is the first habit you miss.</p>
+          <div class="pill-row">
+            <span class="pill orange">Dehydration Alert</span>
+            <span class="pill">Zero-Plastic Goal</span>
+          </div>
+        </div>
+        <div class="visual-col">
+          <svg class="bottle" viewBox="0 0 180 340" aria-hidden="true">
+            <rect x="58" y="14" width="64" height="32" rx="10" fill="#18181b" stroke="#52525b" stroke-width="2" />
+            <rect x="54" y="48" width="72" height="9" rx="4.5" fill="#f97316" />
+            <path d="M58 57 L122 57 L132 90 L48 90 Z" fill="#132f35" />
+            <rect x="46" y="88" width="88" height="232" rx="22" fill="#09191d" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="2" />
+            <text x="90" y="212" fill="#f8fafc" font-size="13" font-weight="700" letter-spacing="3.5" text-anchor="middle" transform="rotate(-90 90 212)">AQUASENSE</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Scene 2 -->
+      <section class="scene" id="sc-1" style="background: linear-gradient(135deg, #092024 0%, #123c44 100%);">
+        <div class="copy-col">
+          <h2 class="title">Meet <span>AquaSense Smart Sip</span></h2>
+          <p class="desc">A gentle LED ring pulses every hour to remind you to drink, backed by a 15-day rechargeable battery.</p>
+          <div class="pill-row">
+            <span class="pill">650 ml 304 Steel</span>
+            <span class="pill">15-Day Battery</span>
+          </div>
+        </div>
+        <div class="visual-col">
+          <svg class="bottle" viewBox="0 0 180 340" aria-hidden="true">
+            <rect x="58" y="14" width="64" height="32" rx="10" fill="#18181b" stroke="#52525b" stroke-width="2" />
+            <rect class="ring-pulse" x="52" y="48" width="76" height="10" rx="5" fill="#2dd4bf" />
+            <path d="M58 58 L122 58 L132 90 L48 90 Z" fill="#132f35" />
+            <rect x="46" y="88" width="88" height="232" rx="22" fill="#09191d" stroke="#2dd4bf" stroke-width="2" />
+            <path d="M90 124 L99 138 A11 11 0 1 1 81 138 Z" fill="#2dd4bf" />
+            <text x="90" y="218" fill="#f8fafc" font-size="13" font-weight="700" letter-spacing="3.5" text-anchor="middle" transform="rotate(-90 90 218)">AQUASENSE</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Scene 3 -->
+      <section class="scene" id="sc-2" style="background: linear-gradient(135deg, #061822 0%, #0d3847 100%);">
+        <div class="copy-col">
+          <h2 class="title">60-Sec UV-C &amp; <span>24-Hr Cooling</span></h2>
+          <p class="desc">One tap activates UV-C purification to remove 99.9% of germs while double-wall steel keeps water cold for 24 hours.</p>
+          <div class="pill-row">
+            <span class="pill">99.9% Germ-Free</span>
+            <span class="pill">24-Hr Cold / 12-Hr Hot</span>
+            <span class="pill">IPX7 Cap</span>
+          </div>
+        </div>
+        <div class="visual-col">
+          <svg class="bottle" viewBox="0 0 180 340" aria-hidden="true">
+            <rect x="58" y="14" width="64" height="32" rx="10" fill="#18181b" stroke="#38bdf8" stroke-width="2" />
+            <rect x="52" y="48" width="76" height="10" rx="5" fill="#38bdf8" />
+            <path d="M58 58 L122 58 L132 90 L48 90 Z" fill="#132f35" />
+            <rect x="46" y="88" width="88" height="232" rx="22" fill="#09191d" stroke="#38bdf8" stroke-width="2" />
+            <ellipse class="uv-sweep" cx="90" cy="195" rx="34" ry="8" fill="#38bdf8" />
+            <text x="90" y="218" fill="#f8fafc" font-size="13" font-weight="700" letter-spacing="3.5" text-anchor="middle" transform="rotate(-90 90 218)">AQUASENSE</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Scene 4 -->
+      <section class="scene" id="sc-3" style="background: radial-gradient(circle at top right, #154b54 0%, #07191d 100%);">
+        <div class="copy-col">
+          <h2 class="title">Don’t Just Drink. <span>Hydrate Smarter.</span></h2>
+          <p class="desc">Introductory price of ₹1,499 (25% off MRP ₹1,999). Use code SMART25 at www.aquasensesmart.in, Amazon &amp; Flipkart.</p>
+          <div class="pill-row">
+            <span class="pill orange">Launch Price: ₹1,499</span>
+            <span class="pill">Code: SMART25</span>
+            <span class="pill">Free USB-C Cable</span>
+          </div>
+        </div>
+        <div class="visual-col">
+          <svg class="bottle" viewBox="0 0 180 340" aria-hidden="true">
+            <rect x="58" y="14" width="64" height="32" rx="10" fill="#18181b" stroke="#2dd4bf" stroke-width="2" />
+            <rect class="ring-pulse" x="52" y="48" width="76" height="10" rx="5" fill="#2dd4bf" />
+            <path d="M58 58 L122 58 L132 90 L48 90 Z" fill="#132f35" />
+            <rect x="46" y="88" width="88" height="232" rx="22" fill="#09191d" stroke="#2dd4bf" stroke-width="2" />
+            <path d="M90 124 L99 138 A11 11 0 1 1 81 138 Z" fill="#f97316" />
+            <text x="90" y="218" fill="#f8fafc" font-size="13" font-weight="700" letter-spacing="3.5" text-anchor="middle" transform="rotate(-90 90 218)">AQUASENSE</text>
+          </svg>
+        </div>
+      </section>
+
+      <div class="caption-box" id="captionBox">
+        "Traffic, deadlines, and scorching heat. When life moves fast, drinking clean water is the first habit you miss."
+      </div>
+    </div>
+
+    <div class="bar">
+      <button type="button" class="btn-play" id="playBtn">Play</button>
+      <button type="button" class="btn-ctrl" id="restartBtn">Restart</button>
+      <button type="button" class="btn-ctrl on" id="voiceBtn">Voice: ON</button>
+      <button type="button" class="btn-ctrl on" id="soundBtn">Sound: ON</button>
+      <div class="scrubber" id="scrubber" title="Seek timeline">
+        <div class="scrubber-fill" id="scrubberFill"></div>
+      </div>
+      <span class="clock" id="clock">00:00 / 00:40</span>
+    </div>
+  </div>
+
+  <script>
+    // Scene definitions with full sentences and steady speech pacing
+    const SCENES = [
+      {
+        start: 0,
+        end: 10,
+        rate: 0.82,
+        tone: 392.0,
+        sentences: [
+          "Traffic, deadlines, and scorching heat.",
+          "When life moves fast, drinking clean water is the first habit you miss."
+        ],
+        vo: "Traffic, deadlines, and scorching heat. When life moves fast, drinking clean water is the first habit you miss."
+      },
+      {
+        start: 10,
+        end: 20,
+        rate: 0.82,
+        tone: 523.25,
+        sentences: [
+          "Meet AquaSense Smart Sip.",
+          "It is the smart bottle that reminds you when it is time to hydrate."
+        ],
+        vo: "Meet AquaSense Smart Sip—the smart bottle that reminds you when it is time to hydrate."
+      },
+      {
+        start: 20,
+        end: 30,
+        rate: 0.82,
+        tone: 587.33,
+        sentences: [
+          "With 60-second UV-C sterilization and 24-hour ice-cold insulation,",
+          "every sip stays 99.9 percent germ-free."
+        ],
+        vo: "With 60-second UV-C sterilization and 24-hour ice-cold insulation, every sip stays 99.9 percent germ-free."
+      },
+      {
+        start: 30,
+        end: 40,
+        rate: 0.80,
+        tone: 659.25,
+        sentences: [
+          "Do not just drink—hydrate smarter.",
+          "Order AquaSense Smart Sip at 1,499 rupees today."
+        ],
+        vo: "Do not just drink—hydrate smarter. Order AquaSense Smart Sip at 1,499 rupees today."
+      }
+    ];
+
+    let durationSec = 40;
+    let elapsedSec = 0;
+    let isRunning = false;
+    let voiceEnabled = true;
+    let soundEnabled = true;
+    let currentScene = -1;
+    let lastSpokenScene = -1;
+    let speechSeq = 0;
+    let holdUntilSec = 0;
+    let lastFrameMs = null;
+    let rafId = null;
+    let pollId = null;
+    let audioCtx = null;
+    let ambientGain = null;
+
+    const sceneNodes = SCENES.map((_, idx) => document.getElementById(`sc-${idx}`));
+    const captionBox = document.getElementById("captionBox");
+    const playBtn = document.getElementById("playBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const scrubber = document.getElementById("scrubber");
+    const scrubberFill = document.getElementById("scrubberFill");
+    const clock = document.getElementById("clock");
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m < 10 ? "0" + m : m}:${r < 10 ? "0" + r : r}`;
+    }
+
+    // Gentle low-volume ambient synth pad via Web Audio API
+    function setAmbientAudio(active) {
+      if (!soundEnabled || !active) {
+        if (ambientGain && audioCtx) {
+          try {
+            ambientGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.15);
+          } catch (e) {}
+        }
+        return;
+      }
+
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(340, audioCtx.currentTime);
+
+          ambientGain = audioCtx.createGain();
+          ambientGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          osc1.type = "sine";
+          osc2.type = "triangle";
+          osc1.frequency.setValueAtTime(130.81, audioCtx.currentTime);
+          osc2.frequency.setValueAtTime(196.0, audioCtx.currentTime);
+
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(ambientGain);
+          ambientGain.connect(audioCtx.destination);
+
+          osc1.start();
+          osc2.start();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        ambientGain.gain.setTargetAtTime(0.04, audioCtx.currentTime, 0.15);
+      } catch (e) {}
+    }
+
+    function playSceneChime(freq) {
+      if (!soundEnabled || !isRunning || !audioCtx || !freq) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      } catch (e) {}
+    }
+
+    function selectEnglishVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      const patterns = [/en-IN/i, /en-GB/i, /en-US/i, /english/i];
+      for (const pat of patterns) {
+        const hit = voices.find(v => pat.test(v.lang) || pat.test(v.name));
+        if (hit) return hit;
+      }
+      return voices[0];
+    }
+
+    if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+      window.speechSynthesis.onvoiceschanged = () => selectEnglishVoice();
+    }
+
+    function extendSceneIfNeeded(idx) {
+      if (idx < 0 || idx >= SCENES.length) return;
+      const sc = SCENES[idx];
+      const desiredEnd = Math.max(sc.end, holdUntilSec + 0.6);
+      if (desiredEnd > sc.end + 0.05) {
+        sc.end = desiredEnd;
+        for (let i = idx + 1; i < SCENES.length; i++) {
+          const span = Math.max(10, SCENES[i].end - SCENES[i].start);
+          SCENES[i].start = SCENES[i - 1].end;
+          SCENES[i].end = SCENES[i].start + span;
+        }
+        durationSec = SCENES[SCENES.length - 1].end;
+      }
+    }
+
+    // Speak each full sentence cleanly without cutting off
+    function speakScene(sc, idx) {
+      if (!voiceEnabled || !sc || !("speechSynthesis" in window)) return;
+      if (lastSpokenScene === idx) return;
+      lastSpokenScene = idx;
+      const token = ++speechSeq;
+
+      const lines = Array.isArray(sc.sentences) && sc.sentences.length ? sc.sentences : [sc.vo];
+      const rate = sc.rate || 0.82;
+      const estSec = Math.max(sc.end - sc.start - 0.8, lines.join(" ").length * 0.095);
+      holdUntilSec = Math.max(holdUntilSec, elapsedSec + estSec);
+      extendSceneIfNeeded(idx);
+
+      try {
+        window.speechSynthesis.cancel();
+        const chosen = selectEnglishVoice();
+        lines.forEach((lineText, sIdx) => {
+          const utt = new SpeechSynthesisUtterance(lineText);
+          utt.lang = (chosen && chosen.lang) || "en-IN";
+          utt.rate = rate;
+          utt.pitch = 1.0;
+          utt.volume = 1.0;
+          if (chosen) utt.voice = chosen;
+
+          utt.onstart = () => {
+            if (token !== speechSeq) return;
+            captionBox.textContent = `"${lineText}"`;
+          };
+
+          utt.onend = () => {
+            if (token !== speechSeq || !isRunning || !voiceEnabled) return;
+            if (sIdx + 1 < lines.length) {
+              captionBox.textContent = `"${lines.slice(sIdx + 1).join(" ")}"`;
+            } else {
+              holdUntilSec = Math.min(holdUntilSec, elapsedSec + 0.7);
+              extendSceneIfNeeded(idx);
+            }
+          };
+
+          window.speechSynthesis.speak(utt);
+        });
+      } catch (e) {}
+    }
+
+    function updateVisuals(triggerAudio = false) {
+      const clamped = Math.max(0, Math.min(durationSec, elapsedSec));
+      clock.textContent = `${fmtTime(clamped)} / ${fmtTime(durationSec)}`;
+      scrubberFill.style.width = `${(clamped / durationSec) * 100}%`;
+
+      let idx = SCENES.findIndex(s => clamped >= s.start && clamped < s.end);
+      if (idx === -1) idx = SCENES.length - 1;
+
+      if (idx !== currentScene) {
+        currentScene = idx;
+        sceneNodes.forEach((el, i) => {
+          if (el) el.classList.toggle("active", i === idx);
+        });
+        captionBox.textContent = `"${SCENES[idx].vo}"`;
+        if (triggerAudio && isRunning) {
+          playSceneChime(SCENES[idx].tone);
+          speakScene(SCENES[idx], idx);
+        }
+      }
+    }
+
+    function tick(dt) {
+      if (!isRunning || dt <= 0) return;
+      let nextSec = elapsedSec + Math.min(dt * 0.85, 0.85);
+      const speakingNow = voiceEnabled && ("speechSynthesis" in window) &&
+        (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+
+      if (currentScene >= 0 && (speakingNow || elapsedSec < holdUntilSec)) {
+        extendSceneIfNeeded(currentScene);
+        if (nextSec >= SCENES[currentScene].end) {
+          nextSec = Math.min(nextSec, SCENES[currentScene].end - 0.12);
+        }
+      }
+
+      elapsedSec = nextSec;
+      if (elapsedSec >= durationSec) {
+        elapsedSec = durationSec;
+        updateVisuals(false);
+        pauseVideo(true);
+        return;
+      }
+      updateVisuals(true);
+    }
+
+    function onAnimFrame(now) {
+      if (!isRunning) return;
+      if (lastFrameMs !== null) {
+        tick((now - lastFrameMs) / 1000);
+      }
+      lastFrameMs = now;
+      if (isRunning) rafId = requestAnimationFrame(onAnimFrame);
+    }
+
+    function playVideo() {
+      if (elapsedSec >= durationSec) {
+        elapsedSec = 0;
+        currentScene = -1;
+        lastSpokenScene = -1;
+        holdUntilSec = 0;
+      }
+      isRunning = true;
+      lastFrameMs = performance.now();
+      playBtn.textContent = "Pause";
+      setAmbientAudio(true);
+      updateVisuals(true);
+
+      const startIdx = currentScene >= 0 ? currentScene : 0;
+      lastSpokenScene = -1;
+      playSceneChime(SCENES[startIdx].tone);
+      speakScene(SCENES[startIdx], startIdx);
+
+      if (rafId) cancelAnimationFrame(rafId);
+      if (pollId) clearInterval(pollId);
+
+      rafId = requestAnimationFrame(onAnimFrame);
+      pollId = setInterval(() => {
+        if (!isRunning) return;
+        const now = performance.now();
+        const dt = lastFrameMs !== null ? (now - lastFrameMs) / 1000 : 0.12;
+        lastFrameMs = now;
+        tick(dt);
+      }, 120);
+    }
+
+    function pauseVideo(completed = false) {
+      isRunning = false;
+      speechSeq++;
+      lastFrameMs = null;
+      setAmbientAudio(false);
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (pollId) {
+        clearInterval(pollId);
+        pollId = null;
+      }
+      if (!completed && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      playBtn.textContent = completed ? "Replay" : "Play";
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (isRunning) pauseVideo(false);
+      else playVideo();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      pauseVideo(false);
+      elapsedSec = 0;
+      currentScene = -1;
+      lastSpokenScene = -1;
+      holdUntilSec = 0;
+      updateVisuals(false);
+      playVideo();
+    });
+
+    voiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
+      voiceBtn.classList.toggle("on", voiceEnabled);
+      if (!voiceEnabled && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      } else if (voiceEnabled && isRunning && currentScene >= 0) {
+        lastSpokenScene = -1;
+        speakScene(SCENES[currentScene], currentScene);
+      }
+    });
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = `Sound: ${soundEnabled ? "ON" : "OFF"}`;
+      soundBtn.classList.toggle("on", soundEnabled);
+      setAmbientAudio(isRunning);
+    });
+
+    scrubber.addEventListener("click", (e) => {
+      const rect = scrubber.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      elapsedSec = ratio * durationSec;
+      currentScene = -1;
+      lastSpokenScene = -1;
+      holdUntilSec = 0;
+      updateVisuals(false);
+      if (isRunning && currentScene >= 0) {
+        speakScene(SCENES[currentScene], currentScene);
+      }
+    });
+
+    updateVisuals(false);
+  </script>
+</body>
+</html>
